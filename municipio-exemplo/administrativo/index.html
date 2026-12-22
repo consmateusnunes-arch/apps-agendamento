@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administrativo - Município Exemplo - GO</title>
+<meta name="description" content="Administrativo - Município Exemplo - GO">
+<meta name="theme-color" content="#9f1239">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Administrativo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="https://iaxoozszpmiquireokts.supabase.co/functions/v1/apps?m=municipio-exemplo&amp;app=administrativo&amp;t=192">
+<link rel="apple-touch-icon" href="https://iaxoozszpmiquireokts.supabase.co/functions/v1/apps?m=municipio-exemplo&amp;app=administrativo&amp;t=192">
+<style>
+  html, body { margin: 0; height: 100%; background: #f6f7f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #sistema { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #fff; }
+  .centro { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #374151; }
+  .centro img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  .centro h1 { font-size: 1.15rem; margin: 0; }
+  .centro p { margin: 0; max-width: 360px; line-height: 1.45; font-size: .95rem; }
+  .giro { width: 28px; height: 28px; border: 3px solid #d1d5db; border-top-color: #9f1239; border-radius: 50%; animation: g 0.9s linear infinite; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  button.botao { border: 0; border-radius: 999px; padding: 12px 20px; font-size: 1rem; font-weight: 600; color: #fff; background: #9f1239; cursor: pointer; }
+  #instalar { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5; display: none; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  #dicaIos { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; display: none; background: #111827; color: #fff;
+             border-radius: 14px; padding: 14px 44px 14px 16px; font-size: .92rem; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  #dicaIos button { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: #fff; font-size: 1.4rem; cursor: pointer; }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+<div class="centro" id="carregando">
+  <img src="https://iaxoozszpmiquireokts.supabase.co/functions/v1/apps?m=municipio-exemplo&amp;app=administrativo&amp;t=192" alt="">
+  <h1>Administrativo - Município Exemplo - GO</h1>
+  <div class="giro" role="status" aria-label="Carregando"></div>
+</div>
+<div class="centro oculto" id="aviso">
+  <img src="https://iaxoozszpmiquireokts.supabase.co/functions/v1/apps?m=municipio-exemplo&amp;app=administrativo&amp;t=192" alt="">
+  <h1 id="avisoTitulo">Não foi possível abrir</h1>
+  <p id="avisoTexto"></p>
+  <button type="button" class="botao" onclick="location.reload()">Tentar de novo</button>
+</div>
+<iframe id="sistema" title="Administrativo - Município Exemplo - GO" allow="clipboard-write; geolocation; camera" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<button type="button" id="instalar" class="botao">Instalar app</button>
+<div id="dicaIos" role="note"><button type="button" aria-label="Fechar" onclick="fecharDica()">&times;</button>
+  Para instalar: toque em <strong>Compartilhar</strong> (o quadrado com a seta) e depois em <strong>Adicionar à Tela de Início</strong>.</div>
+<script>
+  var MUNICIPIO = "municipio-exemplo", APP = "administrativo", FUNCAO = "https://iaxoozszpmiquireokts.supabase.co/functions/v1/apps";
+  var instalado = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  function aviso(titulo, texto) {
+    document.getElementById('carregando').classList.add('oculto');
+    document.getElementById('avisoTitulo').textContent = titulo;
+    document.getElementById('avisoTexto').textContent = texto;
+    document.getElementById('aviso').classList.remove('oculto');
+  }
+
+  function abrir(url) {
+    var f = document.getElementById('sistema');
+    f.onload = function () { document.getElementById('carregando').classList.add('oculto'); f.style.display = 'block'; };
+    f.src = url;
+    setTimeout(function () { document.getElementById('carregando').classList.add('oculto'); f.style.display = 'block'; }, 12000);
+  }
+
+  if (!navigator.onLine) {
+    aviso('Sem internet', 'Este app precisa de internet para funcionar. Confira a conexão e tente de novo.');
+  } else {
+    fetch(FUNCAO + '?info=1&m=' + encodeURIComponent(MUNICIPIO) + '&app=' + APP, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.encontrado) { aviso('Município não encontrado', 'Confira o link do app com a sua unidade de saúde ou a Central de Agendamento.'); return; }
+        if (!/^https:\/\/script\.google\.com\//.test(d.url || '')) { aviso('App ainda não liberado', 'Este app ainda não foi liberado para ' + d.nome + '. Procure a Central de Agendamento.'); return; }
+        try { localStorage.setItem('url_' + MUNICIPIO + '_' + APP, d.url); } catch (e) {}
+        abrir(d.url);
+      })
+      .catch(function () {
+        var guardado = null;
+        try { guardado = localStorage.getItem('url_' + MUNICIPIO + '_' + APP); } catch (e) {}
+        if (guardado) abrir(guardado);
+        else aviso('Não foi possível abrir', 'O serviço não respondeu. Espere um pouco e tente de novo.');
+      });
+  }
+
+  // Instalação: Android/computador mostram o botão; iPhone/iPad mostram a dica (uma vez por semana no máximo)
+  var pedido = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); pedido = e;
+    if (!instalado) document.getElementById('instalar').style.display = 'block';
+  });
+  document.getElementById('instalar').addEventListener('click', function () {
+    if (!pedido) return;
+    pedido.prompt();
+    pedido.userChoice.finally(function () { pedido = null; document.getElementById('instalar').style.display = 'none'; });
+  });
+  window.addEventListener('appinstalled', function () { document.getElementById('instalar').style.display = 'none'; });
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function fecharDica() {
+    document.getElementById('dicaIos').style.display = 'none';
+    try { localStorage.setItem('dica_ios', String(Date.now())); } catch (e) {}
+  }
+  if (ios && !instalado) {
+    var visto = 0; try { visto = Number(localStorage.getItem('dica_ios') || 0); } catch (e) {}
+    if (Date.now() - visto > 7 * 86400000) setTimeout(function () { document.getElementById('dicaIos').style.display = 'block'; }, 2500);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
