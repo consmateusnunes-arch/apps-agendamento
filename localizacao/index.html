@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Confirmar localização - Pré-Agendamento</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f0fdf4;color:#1f2937;
+       min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .caixa{background:#fff;max-width:460px;width:100%;border-radius:20px;padding:28px 24px;box-shadow:0 10px 30px rgba(0,0,0,.12);text-align:center}
+  .icone{font-size:64px;line-height:1}
+  h1{font-size:1.5rem;margin:12px 0 8px;color:#065f46}
+  p{font-size:1.15rem;line-height:1.5;margin:8px 0}
+  button{margin-top:18px;width:100%;border:0;border-radius:14px;background:#059669;color:#fff;font-size:1.25rem;font-weight:700;padding:16px;cursor:pointer}
+  button:disabled{opacity:.6}
+  .pequeno{font-size:.95rem;color:#4b5563}
+  .erro{color:#b91c1c}
+</style>
+</head>
+<body>
+<main class="caixa" role="main">
+  <div class="icone" id="icone" aria-hidden="true">📍</div>
+  <h1 id="titulo">Confirmar a sua localização</h1>
+  <p id="texto">Toque no botão e permita a localização. Ela serve só para conferir se você está no município e não fica guardada.</p>
+  <button type="button" id="botao">Permitir localização</button>
+  <p class="pequeno" id="dica"></p>
+</main>
+<script>
+(function () {
+  var FUNCAO = 'https://iaxoozszpmiquireokts.supabase.co/functions/v1/localizacao';
+  var codigo = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+  var $ = function (id) { return document.getElementById(id); };
+  function mostrar(icone, titulo, texto, erro) {
+    $('icone').textContent = icone; $('titulo').textContent = titulo; $('texto').textContent = texto;
+    $('texto').className = erro ? 'erro' : '';
+  }
+  if (!/^[0-9a-f]{36}$/.test(codigo)) {
+    mostrar('⚠️', 'Link inválido', 'Volte ao site do Pré-Agendamento e toque de novo em "Confirmar localização".', true);
+    $('botao').style.display = 'none';
+    return;
+  }
+  if (!navigator.geolocation) {
+    mostrar('⚠️', 'Sem localização', 'Este aparelho ou navegador não informa a localização. Tente pelo celular, com o GPS ligado.', true);
+    $('botao').style.display = 'none';
+    return;
+  }
+  function avisarSite(dentro) {
+    try { if (window.opener) window.opener.postMessage({ tipo: 'localizacao-conferida', dentro: dentro }, '*'); } catch (e) {}
+  }
+  $('botao').addEventListener('click', function () {
+    var b = $('botao');
+    b.disabled = true; b.textContent = 'Conferindo...';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      fetch(FUNCAO, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ c: codigo, lat: pos.coords.latitude, lng: pos.coords.longitude }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          b.style.display = 'none';
+          if (!d.sucesso) { mostrar('⚠️', 'Não foi possível conferir', d.erro || 'Tente de novo pelo site.', true); return; }
+          avisarSite(!!d.dentro);
+          if (d.dentro) {
+            mostrar('✅', 'Localização confirmada', 'Pronto! Pode voltar para o site do Pré-Agendamento e continuar a solicitação.');
+            $('dica').textContent = 'Esta página já pode ser fechada.';
+            setTimeout(function () { try { window.close(); } catch (e) {} }, 2500);
+          } else {
+            mostrar('🚫', 'Fora do município', 'A sua localização está fora de ' + (d.municipio || 'do município') +
+                    '. Esta unidade só recebe solicitações de quem está no município.', true);
+          }
+        })
+        .catch(function () { b.disabled = false; b.textContent = 'Tentar de novo'; $('dica').textContent = 'Sem resposta do serviço. Confira a internet.'; });
+    }, function (err) {
+      b.disabled = false; b.textContent = 'Tentar de novo';
+      $('dica').textContent = err && err.code === 1
+        ? 'A localização foi negada. Libere a localização para este site nas configurações do navegador e tente de novo.'
+        : 'Não foi possível obter a localização. Ligue o GPS (localização) do aparelho e tente de novo.';
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  });
+})();
+</script>
+</body>
+</html>
